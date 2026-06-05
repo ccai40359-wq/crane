@@ -19,6 +19,13 @@ def strip_trailing_slash(_, param, value):
     )
 
 
+def default_stack_name(_, param, value):
+    stack_name = value or os.getenv('CI_PROJECT_NAME')
+    if not stack_name:
+        raise click.MissingParameter(param=param)
+    return stack_name
+
+
 # Ignore PyCommentedCodeBear
 # fmt: off
 # start ignoring LineLengthBear
@@ -27,7 +34,13 @@ def strip_trailing_slash(_, param, value):
 @click.option('--access-key', envvar='RANCHER_ACCESS_KEY', required=True, help='Rancher access key')
 @click.option('--secret-key', envvar='RANCHER_SECRET_KEY', required=True, help='Rancher secret key')
 @click.option('--env', envvar='RANCHER_ENV_ID', required=True, help='ID of environment to operate in')
-@click.option('--stack', envvar='RANCHER_STACK_NAME', required=True, help='stack to upgrade')
+@click.option(
+    '--stack',
+    envvar='RANCHER_STACK_NAME',
+    callback=default_stack_name,
+    required=False,
+    help='stack to upgrade (defaults to CI_PROJECT_NAME in GitLab CI)',
+)
 @click.option('--service', envvar='RANCHER_SERVICE_NAME', default=['app'], multiple=True, help='services to upgrade', show_default=True)
 @click.option('--sidekick', envvar='RANCHER_SIDEKICK_NAME', default=None, help='sidekick to use instead of primary service')
 @click.option('--batch-size', envvar='CRANE_BATCH_SIZE', default=1, help='containers to upgrade at once', show_default=True)
